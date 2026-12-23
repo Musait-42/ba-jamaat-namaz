@@ -1,0 +1,57 @@
+name: Build Ba-Jamaat Namaz APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Agar zip upload hua hai to kholo
+        run: |
+          if [ -f app.zip ]; then unzip -o app.zip; fi
+          if [ -d ba-jamaat-namaz-flutter ]; then cp -r ba-jamaat-namaz-flutter/. .; fi
+          ls -la
+
+      - name: Java setup
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Flutter setup
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Apni files mehfooz karo, Flutter project banao, files wapas rakho
+        run: |
+          mkdir -p /tmp/keep/lib /tmp/keep/assets /tmp/keep/android
+          cp lib/main.dart /tmp/keep/lib/main.dart
+          cp pubspec.yaml /tmp/keep/pubspec.yaml
+          cp assets/data.json /tmp/keep/assets/data.json
+          cp android/app/src/main/AndroidManifest.xml /tmp/keep/android/AndroidManifest.xml
+          flutter create . --project-name ba_jamaat_namaz --org com.bajamaat
+          cp /tmp/keep/lib/main.dart lib/main.dart
+          cp /tmp/keep/pubspec.yaml pubspec.yaml
+          mkdir -p assets
+          cp /tmp/keep/assets/data.json assets/data.json
+          cp /tmp/keep/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+      - name: Packages install
+        run: flutter pub get
+
+      - name: APK banao
+        run: flutter build apk --release
+
+      - name: APK download ke liye upload karo
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ba-Jamaat-Namaz-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
