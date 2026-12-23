@@ -44,6 +44,29 @@ jobs:
           cp /tmp/keep/assets/data.json assets/data.json
           cp /tmp/keep/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
 
+      - name: Desugaring on karo (notifications ke liye)
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, re
+          kts = pathlib.Path('android/app/build.gradle.kts')
+          groovy = pathlib.Path('android/app/build.gradle')
+          if kts.exists():
+              t = kts.read_text()
+              if 'isCoreLibraryDesugaringEnabled' not in t:
+                  t = t.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+              if 'desugar_jdk_libs' not in t:
+                  t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+              kts.write_text(t)
+          elif groovy.exists():
+              t = groovy.read_text()
+              if 'coreLibraryDesugaringEnabled' not in t:
+                  t = t.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
+              if 'desugar_jdk_libs' not in t:
+                  t += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+              groovy.write_text(t)
+          print('desugaring patched')
+          PYEOF
+
       - name: Packages install
         run: flutter pub get
 
